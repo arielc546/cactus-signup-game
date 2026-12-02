@@ -1,6 +1,7 @@
 /**
  * Cactus Capital · משחק המשקיעים הגדול
- * Google Sheet receiver. Paste into the sheet: Extensions → Apps Script.
+ * Google Sheet receiver. Bound script: in the sheet, Extensions → Apps Script.
+ * @OnlyCurrentDoc  (limits access to this one sheet)
  * Deploy → New deployment → Web app → Execute as: Me, Who has access: Anyone.
  *
  * POST (from the game): one JSON object per event (signup / result / abandoned / test).
