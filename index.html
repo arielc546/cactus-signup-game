@@ -297,7 +297,7 @@ html.docscroll .game{flex:none}
 <canvas id="confetti" hidden></canvas>
 
 <script>
-const VERSION = "2.5";   // +0.1 per iteration
+const VERSION = "2.6";   // +0.1 per iteration
 /* =====================================================================
    CONFIG — the only block the team needs to edit.
    ===================================================================== */
@@ -563,12 +563,14 @@ async function post(p) {
 async function flush() {
   if (flushing || !cfg.webhook || !navigator.onLine) return;
   let q = DB.get("queue", []); if (!q.length) return;
-  flushing = true;
+  flushing = true; let failed = false;
   for (const item of q.slice()) {
-    try { await post(item.payload); q = q.filter(x => x.id !== item.id); DB.set("queue", q); }
-    catch (e) { item.tries++; DB.set("queue", q); break; }
+    // re-read the queue each time: items enqueued during the flush must not be overwritten
+    try { await post(item.payload); DB.set("queue", DB.get("queue", []).filter(x => x.id !== item.id)); }
+    catch (e) { DB.set("queue", DB.get("queue", []).map(x => x.id === item.id ? Object.assign(x, { tries: x.tries + 1 }) : x)); failed = true; break; }
   }
   flushing = false; updatePending();
+  if (!failed && DB.get("queue", []).length) return flush();
   if (!DB.get("queue", []).length) pullRemote();
 }
 /* ---------- shared leaderboard (all phones) from the sheet ---------- */
